@@ -8,8 +8,8 @@ published: true
 
 # Translucency
 
-Previously, I defined signatures as a declarations of three types of components:
-* Data types defining the sorts of entities that can be manipulated
+Previously, I defined signatures as declarations of three types of components:
+* Datatypes defining the sorts of entities that can be manipulated
 * Operations to be performed on the entities
 * Laws constraining what behaviors the signature's clients may observe when invoking a sequence of its operations
 
@@ -39,9 +39,9 @@ module type AgeMap = sig
 end
 ```
 
-A transparent type declaration like `name` defines exactly how the datatype is represented. In this case, the transparent declaration indicates to clients of the `AgeMap` signature that any struct implementing AgeMap implements `name` using `string`. Clients can therefore use values of type `string` where values of type `AgeMap.name` are expected, e.g. given a value `v` of type `AgeMap.t` a client of a module `M` implementing the `AgeMap` signature can perform the function application `M.insert age_map "Ralph" 31`.
+A transparent type declaration like `name` defines exactly how the datatype is represented. In this case, the transparent declaration indicates to clients of the `AgeMap` signature that any struct implementing `AgeMap` implements `name` using `string`. Clients can therefore use values of type `string` where values of type `AgeMap.name` are expected, e.g., given a value `v` of type `AgeMap.t`, a client of a module `M` implementing the `AgeMap` signature can perform the function application `M.insert v "Ralph" 31`.
 
-The combination of opaque and transparent type declarations is often called *translucency*. At first, it may seem superficial; above, `name` simply serves as an alias for the type `string`. But at a practical level, the aliases may name complex datatypes that become unwieldy to type out multiple times across a signature. Furthermore, the right-hand side of a transparent type may be a complex type expression whose component types include both abstract types declared within the same signature, and concrete types visible from outside the signature, for example:
+The combination of opaque and transparent type declarations is often called *translucency*. At first, it may seem superficial; above, `name` simply serves as an alias for the type `string`. But at a practical level, the aliases may name complex datatypes that become unwieldy to type out multiple times across a signature. Furthermore, the right-hand side of a transparent type declaration may be a complex type expression whose component types include both abstract types declared within the same signature and concrete types visible from outside the signature, for example:
 ```
 module type KVMap = sig
   type t
@@ -63,7 +63,7 @@ As a first approximation, a signature imposes various types of requirements on t
 1. For an opaque declaration of a type named t, the struct is required to have a type component named t.
 2. For a transparent declaration of a type named t as the type $$\tau$$, the struct must have a type component named t defined as $$\tau$$.
 3. For a value declaration "val x : $$\tau$$", the struct must have a value binding named x whose type is inferred or ascribed as $$\tau$$.
-4. And *informally*, the value declarations are required to satisfy all laws included in the signature.
+4. And *informally*, the struct's value bindings are required to satisfy all laws included in the signature.
 
 However, this is an oversimplification. It overlooks the dependencies between type declarations and value fields. For example, consider checking that the below struct `FooImpl` implements the signature `Foo`:
 ```
@@ -80,18 +80,18 @@ module FooImpl : Foo = struct
 end
 ```
 
-First, to check that $$\mathtt{FooImpl}$$ satisfies the requirement of possessing $$\mathtt{type~t}$$ declared in $$\mathtt{Foo}$$, we note that $$\mathtt{FooImpl}$$ does indeed contain the definition of a type field named $$\mathtt{t}$$: $$\mathtt{type~t} = \mathtt{int}$$. Next, we check that the transparent type declaration $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ is satisfied by the $$\mathtt{FooImpl}$$ struct. However, $$\mathtt{FooImpl}$$ has $$\mathtt{type~s} = \mathtt{int} * \mathtt{int}$$, which does not match $$\mathtt{Foo}$$'s $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ verbatim; instead, $$\mathtt{int} * \mathtt{int}$$ is *equivalent* to $$\mathtt{t} * \mathtt{int}$$ under a *type equation context*, established by checking the $$\mathtt{type~t}$$ declaration, containing the sole equation $$\mathtt{t} = \mathtt{int}$$. Likewise, we must check that the $$\mathtt{bar}$$ field of $$\mathtt{FooImpl}$$'s inferred type $$\mathtt{int} * \mathtt{t} \to \mathtt{unit}$$ is equivalent to $$\mathtt{s} \to \mathtt{unit}$$ under a context consisting of the two equations $$\mathtt{t} = \mathtt{int}$$ and $$\mathtt{s} = \mathtt{int} * \mathtt{int}$$.
+First, to check that $$\mathtt{FooImpl}$$ satisfies the requirement of possessing $$\mathtt{type~t}$$ declared in $$\mathtt{Foo}$$, we note that $$\mathtt{FooImpl}$$ does indeed contain the definition of a type field named $$\mathtt{t}$$: $$\mathtt{type~t} = \mathtt{int}$$. Next, we check that the transparent type declaration $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ is satisfied by the $$\mathtt{FooImpl}$$ struct. However, $$\mathtt{FooImpl}$$ has $$\mathtt{type~s} = \mathtt{int} * \mathtt{int}$$, which does not match $$\mathtt{Foo}$$'s $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ verbatim; instead, $$\mathtt{int} * \mathtt{int}$$ is *equivalent* to $$\mathtt{t} * \mathtt{int}$$ under a *type equation context*, established by checking the $$\mathtt{type~t}$$ declaration, containing the sole equation $$\mathtt{t} = \mathtt{int}$$. Likewise, we must check that the inferred type of $$\mathtt{FooImpl}$$'s $$\mathtt{bar}$$ field,  $$\mathtt{int} * \mathtt{t} \to \mathtt{unit}$$, is equivalent to $$\mathtt{s} \to \mathtt{unit}$$ under a context consisting of the two equations $$\mathtt{t} = \mathtt{int}$$ and $$\mathtt{s} = \mathtt{int} * \mathtt{int}$$.
 
-This suggests an algorithm for checking that S <: T is true.
+This suggests an algorithm for checking whether S <: T:
 
 1. For each opaque declaration "type t" in T, check that S declares a type named t which is either opaque ("type t") or transparently defined as any type $$\tau$$ ($$\mathtt{type~t} = \tau$$); in the latter case, insert the equation $$\mathtt{t} = \tau$$ into the context before processing subsequent declarations.
 2. For each transparent declaration $$\mathtt{type~t} = \tau$$ in T, check that S declares $$\mathtt{type~t} = \tau'$$, where $$\tau'$$ is equivalent to $$\tau$$ under the current context. Insert $$\mathtt{t} = \tau$$ into the context before processing subsequent declarations.
 3. For each declaration $$\mathtt{val~x} : \tau$$ in T, check that S has a declaration $$\mathtt{val~x} : \tau'$$, where $$\tau$$ is equivalent to $$\tau'$$ under the current context.
-4. Check that the conjunction of the laws of S imply the conjunction of the laws of T.
+4. Check that the conjunction of the laws of S implies the conjunction of the laws of T.
 
 Points (1)-(3) are handled by the OCaml type checker, but point (4) is beyond its scope. Also note that when S <: T, S may contain type and value components whose names do not match the names of any type and value components of T.
 
-As a final note, signature subsumption checking should be robust to the order that independent type declarations are listed in. In particular, the following signatures should mutually subsume each other:
+As a final note, signature subsumption checking should be robust to the order in which independent type declarations are listed. In particular, the following signatures should mutually subsume each other:
 ```
 module type S = sig
   type t
@@ -149,7 +149,7 @@ module type TraverseGraph = sig
 
      n Lt m <=> (compare_node n m < 0)
 
-     is a strict total order (transitive, irreflexive, and trichotomy w.r.t. Eq)
+     is a strict total order (transitive, irreflexive, and trichotomous w.r.t. Eq)
   *)
 
   (* LAW:
@@ -193,14 +193,14 @@ let () =
     Printf.printf "no path\n"
 ```
 
-which prints the following output:
+This prints the following output:
 ```
 0
 2
 ```
-Sealing `MyGraph` with $$\mathsf{TraverseGraph}~\mathsf{with}~\mathsf{type}~\mathsf{node} = \mathsf{int}$$ ensures that if they type checker succeeds then `MyGraph` *can* be sealed with $$\mathsf{TraverseGraph}$$ in the future without *initially* sealing off `node` with an abstract type.
+Sealing `MyGraph` with $$\mathsf{TraverseGraph}~\mathsf{with}~\mathsf{type}~\mathsf{node} = \mathsf{int}$$ ensures that if the type checker succeeds, then `MyGraph` *can* be sealed with $$\mathsf{TraverseGraph}$$ in the future without *initially* sealing off `node` with an abstract type.
 
-If we had sealed `MyGraph` using `TraverseGraph` instead of the sharing constrained version, we would not have been able to call `shortest_path`, because there would have been no way to obtain any elements of type `MyGraph.node`. In fact, sealing directly with `TraverseGraph` would leave us with a totally useless module: with no way to obtain an element of type `MyGraph.node`, neither of the operations `adjacenct_nodes` nor `compare_node` could be called.
+If we had sealed `MyGraph` using `TraverseGraph` instead of the sharing-constrained version, we would not have been able to call `shortest_path`, because there would have been no way to obtain any elements of type `MyGraph.node`. In fact, sealing directly with `TraverseGraph` would leave us with a totally useless module: with no way to obtain an element of type `MyGraph.node`, neither `adjacent_nodes` nor `compare_node` could be called.
 
 This example has demonstrated just *one* way to use a type sharing constraint. There are multiple others that we will see shortly in the following posts.
 
@@ -223,7 +223,7 @@ module type Queue = sig
   *)
 
   val pop : 'a t -> 'a * 'a t
-  (** [(a, q') = pop q] Pops front [a] of the queue [q], yielding [q']
+  (** [(a, q') = pop q] Pops the front element [a] of the queue [q], yielding [q']
 
       ## Requires
 
@@ -265,12 +265,12 @@ module type Queue = sig
 end
 ```
 
-It declares an opaque family of types `'a t`. These opaque types are fundamentally different than the opaque type `TraverseGraph.node`, in the sense that they are intended to hide their concrete representations. These type declarations occur in signatures that seal structs immediately when the structs are created. On the other hand, the `TraverseGraph.node` declares a placeholder for a type drawn from some outside context; its intended use involves submsumption and/or sharing constraints.
+It declares an opaque family of types `'a t`. These opaque types are fundamentally different from the opaque type `TraverseGraph.node`, in the sense that they are intended to hide their concrete representations. These type declarations occur in signatures that seal structs immediately when the structs are created. On the other hand, the `TraverseGraph.node` declaration introduces a placeholder for a type drawn from some outside context; its intended use involves subsumption and/or sharing constraints.
 
-Earlier, I claimed "modules are like vending machines", in the sense that they provide laws governing their interactions, isolating us from complex internal representations. The signature $$\mathsf{TraverseGraph}~\mathsf{with}~\mathsf{type}~\mathsf{node}=\mathsf{int}$$, on the other hand, doesn't isolate us from anything. Yet it still has laws that govern our interaction with it. So in this sense, it may be viewed as a degenerate vending machine that provides operations on existing datatypes without encapsulating any new datatypes of its own. Then, subsuming into `TraverseGraph` (as when we apply the `shortest_path` function) allows us to temporarily view `TraverseGraph.node` type as abstract in a local context.
+Earlier, I claimed "modules are like vending machines", in the sense that they provide laws governing their interactions, isolating us from complex internal representations. The signature $$\mathsf{TraverseGraph}~\mathsf{with}~\mathsf{type}~\mathsf{node}=\mathsf{int}$$, on the other hand, doesn't isolate us from anything. Yet it still has laws that govern our interaction with it. So in this sense, it may be viewed as a degenerate vending machine that provides operations on existing datatypes without encapsulating any new datatypes of its own. Then, subsuming into `TraverseGraph` (as when we apply the `shortest_path` function) allows us to temporarily view the `TraverseGraph.node` type as abstract in a local context.
 
 # Conclusion
 
-OCaml signatures may contain both opaque type declarations, which hide structs' type components behind abstractions, and transparent type declarations, which expose structs' type components in full to their clients. Transparent type declarations can be subsumed into opaque type declarations local contexts via signature subsumption. Sharing constraints allow us to strengthen a signature by replacing an opaque type component with a transparent one.
+OCaml signatures may contain both opaque type declarations, which hide structs' type components behind abstractions, and transparent type declarations, which expose structs' type components in full to their clients. Transparent type declarations can be subsumed into opaque type declarations in local contexts via signature subsumption. Sharing constraints allow us to strengthen a signature by replacing an opaque type component with a transparent one.
 
-I will demonstrate all these concepts more in the next post, which introduces *functors*. A functor is essentially a function from modules to modules. Intuitively, it implements vending machines in terms of vending machines.
+I will demonstrate all of these concepts further in the next post, which introduces *functors*. A functor is essentially a function from modules to modules. Intuitively, it implements vending machines in terms of vending machines.
