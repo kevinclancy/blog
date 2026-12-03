@@ -80,7 +80,7 @@ module FooImpl : Foo = struct
 end
 ```
 
-First, to check that $$\mathtt{FooImpl}$$ satisfies the requirement of possessing $$\mathtt{type~t}$$ declared in $$\mathtt{Foo}$$, we note that $$\mathtt{FooImpl}$$ does indeed contain the definition of a type field named $$\mathtt{t}$$: $$\mathtt{type~t} = \mathtt{int}$$. Next, we check that the transparent type declaration $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ is satisfied by the $$\mathtt{FooImpl}$$ struct. However, $$\mathtt{FooImpl}$$ has $$\mathtt{type~s} = \mathtt{int} * \mathtt{int}$$, which does not match $$\mathtt{Foo}$$'s $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ verbatim; instead, $$\mathtt{int} * \mathtt{int}$$ is *equivalent* to $$\mathtt{t} * \mathtt{int}$$ under a *type equation context*, established by checking the $$\mathtt{type~t}$$ declaration, containing the sole equation $$\mathtt{t} = \mathtt{int}$$. Likewise, we must check that the inferred type of $$\mathtt{FooImpl}$$'s $$\mathtt{bar}$$ field,  $$\mathtt{int} * \mathtt{t} \to \mathtt{unit}$$, is equivalent to $$\mathtt{s} \to \mathtt{unit}$$ under a context consisting of the two equations $$\mathtt{t} = \mathtt{int}$$ and $$\mathtt{s} = \mathtt{int} * \mathtt{int}$$.
+First, to check that $$\mathtt{FooImpl}$$ satisfies the requirement of possessing $$\mathtt{type~t}$$ declared in $$\mathtt{Foo}$$, we note that $$\mathtt{FooImpl}$$ does indeed contain the definition of a type field named $$\mathtt{t}$$: $$\mathtt{type~t} = \mathtt{int}$$. Next, we check that the transparent type declaration $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ is satisfied by the $$\mathtt{FooImpl}$$ struct. However, $$\mathtt{FooImpl}$$ has $$\mathtt{type~s} = \mathtt{int} * \mathtt{int}$$, which does not match $$\mathtt{Foo}$$'s $$\mathtt{type~s} = \mathtt{t} * \mathtt{int}$$ verbatim; instead, $$\mathtt{int} * \mathtt{int}$$ is *equivalent* to $$\mathtt{t} * \mathtt{int}$$ under a *type equation context* (a set of type equations), established by checking the $$\mathtt{type~t}$$ declaration. The type equation context generated from checking the $$\mathtt{type~t}$$ declaration is a singleton set containing the sole equation $$\mathtt{t} = \mathtt{int}$$. Likewise, we must check that the inferred type of $$\mathtt{FooImpl}$$'s $$\mathtt{bar}$$ field,  $$\mathtt{int} * \mathtt{t} \to \mathtt{unit}$$, is equivalent to $$\mathtt{s} \to \mathtt{unit}$$ under a context consisting of the two equations $$\mathtt{t} = \mathtt{int}$$ and $$\mathtt{s} = \mathtt{int} * \mathtt{int}$$.
 
 This suggests an algorithm for checking whether S <: T:
 
@@ -104,7 +104,7 @@ module type T = sig
 end
 ```
 
-All this is to say that checking signature subsumption is rather complex and technical. The *intuition* behind it, however, is simple: S <: T means "T imposes a weaker requirement on the structs that implement it than S does" or, equivalently, "any struct that implements S also implements T".
+The algorithm described above cannot do this: it too is a flawed approximation of the correct algorithm! All this is to say that checking signature subsumption is rather complex and technical. The *intuition* behind it, however, is simple: S <: T means "T imposes a weaker requirement on the structs that implement it than S does" or, equivalently, "any struct that implements S also implements T". As programmers, that's typically all we need to know.
 
 # Sharing Constraints
 
