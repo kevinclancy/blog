@@ -37,6 +37,7 @@ minima:
   nav_pages:
     - modelling-computer-games.md
     - understanding-module-systems.md
+    - claudes-guide-to-modules.md
     - portfolio.markdown
     - vidz.markdown
 
